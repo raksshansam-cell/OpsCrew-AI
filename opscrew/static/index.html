@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsCrew AI — Multi-Agent Operations Orchestration</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">OC</div>
+      <div>
+        <h1>OpsCrew AI</h1>
+        <p class="subtitle">LangGraph Multi-Agent Operations Supervisor</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="health-badge" class="pill pill-muted">Checking health...</span>
+      <button id="verify-models-btn" class="btn btn-secondary" type="button">Verify Providers</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>Conversations</h2>
+        <button id="new-thread-btn" class="btn btn-sm btn-primary" type="button">+ New</button>
+      </div>
+      <div id="conversation-list" class="conversation-list">
+        <p class="empty-hint">No sessions yet.</p>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-header">
+          <h2>Sample Inbox</h2>
+          <span class="pill pill-readonly">Read-Only</span>
+        </div>
+        <div id="email-list" class="email-list"></div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <section class="card submit-card">
+        <div class="card-header">
+          <h2>Submit Operations Task</h2>
+          <span id="thread-indicator" class="pill pill-muted">New Conversation</span>
+        </div>
+
+        <form id="task-form">
+          <div class="controls-row">
+            <label class="field">
+              <span>Provider</span>
+              <select id="provider-select" name="provider">
+                <option value="groq">Groq</option>
+                <option value="gemini">Gemini</option>
+              </select>
+            </label>
+
+            <label class="field field-grow">
+              <span>Model</span>
+              <select id="model-select" name="model"></select>
+            </label>
+
+            <label class="checkbox-field">
+              <input id="fallback-toggle" type="checkbox" checked />
+              <span>Auto Provider Fallback</span>
+            </label>
+          </div>
+
+          <textarea
+            id="query-input"
+            rows="3"
+            placeholder="Describe an operations task (e.g. triage inbox, research runbooks, build an action plan, generate an executive report)..."
+            required
+          ></textarea>
+
+          <div class="preset-row">
+            <span class="preset-label">Presets:</span>
+            <button type="button" class="chip" data-prompt="Triage the inbox for urgent incidents, research the checkout Redis latency runbook, and create a prioritized mitigation plan.">
+              Incident Triage &amp; Plan
+            </button>
+            <button type="button" class="chip" data-prompt="Check the inbox for Q1 onboarding requests, research integration options, and generate an executive report.">
+              Q1 Onboarding Report
+            </button>
+            <button type="button" class="chip" data-prompt="Audit security-related emails and plan the OAuth secret rotation steps.">
+              Security Rotation Plan
+            </button>
+          </div>
+
+          <div class="submit-row">
+            <div id="provider-status-line" class="muted-text"></div>
+            <button id="submit-btn" class="btn btn-primary" type="submit">Run OpsCrew</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card progress-card">
+        <div class="card-header">
+          <h2>Execution Progress &amp; Agent Topology</h2>
+          <div class="status-group">
+            <span id="task-status-badge" class="pill pill-muted">Idle</span>
+            <span id="active-model-badge" class="pill pill-muted">—</span>
+          </div>
+        </div>
+
+        <div class="progress-bar-wrap">
+          <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progress-text">Ready to orchestrate</span>
+          <span id="iteration-text">Iteration 0 / 8</span>
+        </div>
+
+        <div class="agent-grid" id="agent-grid">
+          <div class="agent-node" data-agent="supervisor">
+            <div class="node-title">Supervisor</div>
+            <div class="node-role">Dynamic Router</div>
+          </div>
+          <div class="agent-node" data-agent="research_agent">
+            <div class="node-title">Research Agent</div>
+            <div class="node-role">Runbooks &amp; Metrics</div>
+          </div>
+          <div class="agent-node" data-agent="email_triage_agent">
+            <div class="node-title">Email Triage</div>
+            <div class="node-role">Read-Only Inbox</div>
+          </div>
+          <div class="agent-node" data-agent="task_planning_agent">
+            <div class="node-title">Task Planning</div>
+            <div class="node-role">Steps &amp; Effort</div>
+          </div>
+          <div class="agent-node" data-agent="report_generation_agent">
+            <div class="node-title">Report Gen</div>
+            <div class="node-role">Executive Summary</div>
+          </div>
+          <div class="agent-node" data-agent="quality_review_agent">
+            <div class="node-title">Quality Review</div>
+            <div class="node-role">Gatekeeper</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="split-panels">
+        <section class="card response-card">
+          <div class="card-header">
+            <h2>Agent Responses</h2>
+          </div>
+          <div id="error-banner" class="error-banner hidden"></div>
+          <div id="final-response" class="final-response empty-hint">
+            Submit a task to see the Supervisor's synthesized response and structured agent outputs.
+          </div>
+          <div id="structured-outputs" class="structured-outputs"></div>
+        </section>
+
+        <section class="card activity-card">
+          <div class="card-header">
+            <h2>Live Agent Activity</h2>
+            <span id="event-count" class="pill pill-muted">0 events</span>
+          </div>
+          <div id="activity-feed" class="activity-feed">
+            <p class="empty-hint">No execution events yet.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,223 +1,116 @@
-# LangGraph 101
+# OpsCrew AI — Multi-Agent Operations Orchestration
 
-Welcome to LangGraph 101! 
+**OpsCrew AI** is a full-stack, portfolio-ready multi-agent operations platform built on top of the [LangGraph 101](https://github.com/langchain-ai/langgraph-101) starter repository. It combines a LangGraph Supervisor orchestrating five specialized tool-calling agents, dual LLM provider support (**Groq** and **Google Gemini**) with automatic fallback, SQLite persistence, a FastAPI backend, and a responsive web dashboard.
 
-## Introduction
-This repository contains hands-on tutorials for learning LangChain, LangGraph, and Deep Agents, organized into two learning tracks:
+---
 
-- **101**: Fundamentals of building agents with LangChain and LangGraph
-- **201**: Advanced patterns including multi-agent systems, deep agents, and production workflows
+## Architecture
 
-To understand how these frameworks relate to each other, see [LangChain vs LangGraph vs Deep Agents](https://docs.langchain.com/oss/python/concepts/products).
+```mermaid
+flowchart TD
+    UI["OpsCrew AI Web Dashboard (HTML/CSS/JS)"] -->|REST API| API["FastAPI Backend (opscrew/api.py)"]
+    API -->|Persists state & events| DB[("SQLite (opscrew.db)")]
+    API -->|Executes| SUP["Supervisor Agent (LangGraph StateGraph)"]
 
-This is a condensed version of LangChain Academy, intended to be run in a session with a LangChain engineer. If you're interested in going into more depth, or working through tutorials on your own, check out [LangChain Academy](https://academy.langchain.com/courses/intro-to-langgraph)! LangChain Academy has helpful pre-recorded videos from our LangChain engineers.
+    SUP -->|Conditional Routing| RES["Research Agent"]
+    SUP -->|Conditional Routing| EML["Email Triage Agent (Read-Only)"]
+    SUP -->|Conditional Routing| PLN["Task Planning Agent"]
+    SUP -->|Conditional Routing| REP["Report Generation Agent"]
+    SUP -->|Conditional Routing| QAR["Quality Review Agent"]
 
-## What's Inside
+    RES --> SUP
+    EML --> SUP
+    PLN --> SUP
+    REP --> SUP
+    QAR --> SUP
 
-### 101 - Fundamentals (`notebooks/101/`)
-- **101_langchain_langgraph.ipynb**: Build your first agent with models, tools, memory, and streaming
-- **102_middleware.ipynb**: Middleware, human-in-the-loop patterns, and guardrails
-
-### 201 - Production Patterns (`notebooks/201/`)
-- **email_agent.ipynb**: Build a stateful email triage and response agent
-- **multi_agent.ipynb**: Multi-agent systems with supervisors and specialized sub-agents
-- **research_agent.ipynb**: Deep research agent with parallel sub-researchers
-- **deepagents.ipynb**: Build a research agent from scratch with DeepAgents -- covers AGENTS.md, skills, backends, long-term memory, HITL, and more
-
-### Agents (`agents/`)
-Standalone agent implementations that run in LangGraph Studio via `langgraph dev`:
-- **`agents/101/`** - Simple weather agent from the 101 notebook
-- **`agents/email_agent/`** - Email triage agent
-- **`agents/music_store/`** - Multi-agent music store (supervisor + subagents)
-- **`agents/researcher/`** - Deep research agent with parallel sub-researchers
-- **`agents/deep_agent/`** - DeepAgents research agent with AGENTS.md, skills (LinkedIn post, Twitter/X post), long-term memory, and HITL
-
-All notebooks use the latest **LangChain**, **LangGraph**, and **DeepAgents** primitives, including `create_agent()`, `create_deep_agent()`, middleware, and interrupt patterns.
-
-## Project Structure
-
-```
-langgraph-101/
-├── notebooks/
-│   ├── 101/                          # Fundamentals
-│   │   ├── 101_langchain_langgraph.ipynb
-│   │   └── 102_middleware.ipynb
-│   └── 201/                          # Production Patterns
-│       └── deep_agents.ipynb
-│       ├── email_agent.ipynb
-│       ├── multi_agent.ipynb
-│       ├── research_agent.ipynb
-
-├── agents/                           # Standalone agents for LangGraph Studio
-│   ├── 101/agent.py
-│   ├── email_agent/graph.py
-│   ├── music_store/                  # Multi-agent supervisor + subagents
-│   ├── researcher/                   # Deep research agent
-│   └── deep_agent/                   # DeepAgents research agent
-│       ├── agent.py                  # Agent definition
-│       ├── AGENTS.md                 # Agent identity & instructions
-│       └── skills/                   # On-demand capabilities
-│           ├── linkedin-post/SKILL.md
-│           └── twitter-post/SKILL.md
-├── utils/
-│   ├── models.py                     # Centralized model configuration
-│   └── utils.py                      # Shared utilities
-├── langgraph.json                    # Agent registry for langgraph dev
-└── .env                              # API keys (not committed)
+    SUP -->|Primary / Fallback| LLM["LLM Router (Groq <-> Gemini)"]
 ```
 
-## Context
+### Newly Developed Application Code vs. Starter Materials
 
-At LangChain, we aim to make it easy to build LLM applications. One type of LLM application you can build is an agent. There's a lot of excitement around building agents because they can automate a wide range of tasks that were previously impossible. 
+| Directory / File | Origin | Purpose |
+| --- | --- | --- |
+| `opscrew/` | **New (OpsCrew AI)** | Core multi-agent graph, specialized agents, tools, LLM fallback, SQLite store, FastAPI API, and dashboard UI |
+| `tests/` | **New (OpsCrew AI)** | Automated `pytest` suite covering routing, model fallback, persistence, API endpoints, and error handling |
+| `notebooks/` | **Starter (Preserved)** | Original LangGraph 101 & 201 tutorial notebooks preserved as learning resources |
+| `agents/`, `utils/` | **Starter (Preserved)** | Original standalone LangGraph Studio examples and utilities |
+| `LICENSE` | **Starter (Preserved)** | Original MIT License (`Copyright (c) 2024 LangChain`) |
 
-In practice though, it is incredibly difficult to build systems that reliably execute on these tasks. As we've worked with our users to put agents into production, we've learned that more control is often necessary. You might need an agent to always call a specific tool first or use different prompts based on its state.
+---
 
-To tackle this problem, we've built [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) — a framework for building agent and multi-agent applications. Separate from the LangChain package, LangGraph's core design philosophy is to help developers add better precision and control into agent workflows, suitable for the complexity of real-world systems.
+## Features
 
-For complex, multi-step tasks that require planning, filesystem access, and delegation, we've built [Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview) — an agent harness on top of LangGraph that provides built-in tools, context management, and skills out of the box.
+- **LangGraph Supervisor Orchestration**: Dynamic conditional routing across 5 specialized agents (`research_agent`, `email_triage_agent`, `task_planning_agent`, `report_generation_agent`, `quality_review_agent`) with shared `OpsCrewState`, `MemorySaver` thread memory, and iteration caps.
+- **Tool Calling & Structured Outputs**: Every specialized agent invokes domain tools (e.g., runbook search, system metrics snapshot, read-only inbox inspection, effort estimation, Markdown formatting, quality rubric scoring) and emits Pydantic-validated structured outputs.
+- **Groq + Gemini Integration & Provider Fallback**: Configurable provider/model selection with automatic fallback between Groq (`ChatGroq`) and Gemini (`ChatGoogleGenerativeAI`) plus live model availability verification.
+- **Read-Only Email Triage**: Pre-seeded SQLite `sample_emails` inbox with strictly read-only inspection tools (`list_sample_emails`, `search_sample_emails`, `get_sample_email`).
+- **FastAPI Backend & SQLite Persistence**: Asynchronous task execution, live activity event stream, conversation history, and health endpoints.
+- **Responsive Operations Dashboard**: Task submission with presets, model selector, live 6-node agent topology, execution progress bar, structured output inspector, and conversation history sidebar.
 
-## Pre-work
+---
 
-### Clone the LangGraph 101 repo
-```
-git clone https://github.com/langchain-ai/langgraph-101.git
-```
+## Setup (Git Bash)
 
+1. **Activate the virtual environment and sync dependencies:**
+   ```bash
+   source .venv/Scripts/activate
+   uv sync
+   ```
 
-### Create an environment 
-Ensure you have a recent version of pip and python installed
-```
-$ cd langgraph-101
-# Copy the .env.example file to .env
-cp .env.example .env
-```
-If you run into issues with setting up the python environment or acquiring the necessary API keys due to any restrictions (ex. corporate policy), contact your LangChain representative and we'll find a work-around!
+2. **Configure `.env` with valid API credentials:**
+   ```env
+   GROQ_API_KEY="your-real-groq-api-key"
+   GROQ_MODEL="openai/gpt-oss-20b"
+   GOOGLE_API_KEY="your-real-google-api-key"
+   GOOGLE_MODEL="gemini-2.5-flash"
+   LANGSMITH_TRACING="false"
+   ```
+   > **Note:** Never commit `.env` or expose real API keys.
 
-### Package Installation
-Ensure you have a recent version of pip and python installed
-```
-# Install uv if you haven't already
-pip install uv
+---
 
-# Install the package, allowing for pre-release 
-uv sync
+## Usage & Startup Commands (Git Bash)
 
-# Activate the virtual environment
-source .venv/bin/activate
-```
-
-### Running Agents Locally
-
-You can run the agents in this repository locally using `langgraph dev`. This gives you:
-- A local API server for your agents
-- LangGraph Studio UI for testing and debugging
-- Hot-reloading during development
-
+### Start the OpsCrew AI Server & Dashboard
 ```bash
-# From the root directory, start the LangGraph development server
-langgraph dev
+source .venv/Scripts/activate
+uvicorn opscrew.api:app --host 127.0.0.1 --port 8000 --reload
+```
+Open `http://127.0.0.1:8000` in your browser.
 
-# This will start a local server and provide:
-# - API endpoint for your agents (typically http://localhost:2024)
-# - LangGraph Studio UI link
+### Run the Automated Test Suite
+```bash
+source .venv/Scripts/activate
+python -m pytest -v
 ```
 
-The `langgraph.json` configuration file defines which agents are available. You can interact with agents via the API or through LangGraph Studio's visual interface.
+---
 
-For more details, see the [LangGraph CLI documentation](https://docs.langchain.com/langsmith/cli#langgraph-cli).
+## API Endpoints
 
-### Model Configuration
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/` | Serves the OpsCrew AI responsive web dashboard |
+| `GET` | `/api/health` | Returns backend, SQLite, and provider configuration status |
+| `GET` | `/api/models` | Lists Groq/Gemini model catalogs; pass `?verify=true` to probe live model availability |
+| `GET` | `/api/emails` | Lists the read-only sample inbox emails |
+| `POST` | `/api/tasks` | Submits a task (`query`, `thread_id`, `provider`, `model`, `allow_fallback`, `sync`) |
+| `GET` | `/api/tasks/{task_id}` | Returns task status, progress, routing history, agent outputs, and final response |
+| `GET` | `/api/tasks/{task_id}/activity` | Returns chronological agent/tool/fallback events for a task |
+| `GET` | `/api/conversations` | Lists recent conversation threads |
+| `GET` | `/api/conversations/{thread_id}` | Returns conversation metadata and all associated tasks |
 
-This repository uses a **centralized utils module** (`utils/`) to avoid code duplication. All model configurations and shared utilities are defined here:
-- **`utils/models.py`** - LLM model initialization (OpenAI, Anthropic, Azure, Bedrock, Vertex AI)
-- **`utils/utils.py`** - Shared utility functions (`show_graph`, `get_engine_for_chinook_db`)
+---
 
-**Default**: OpenAI with `o3-mini` model. To switch providers, edit `utils/models.py` following the instructions below.
+## Limitations
 
-**Note**: Notebooks automatically add the project root to Python's path, so they can import from `utils` regardless of which subdirectory they're in.
+- **Live LLM Credentials Required for Real Inference**: If `.env` contains placeholder or invalid `GROQ_API_KEY` / `GOOGLE_API_KEY` values, live `/api/models?verify=true` and task runs will report authentication errors (`401` / `400`).
+- **Sample Data Scope**: Email triage operates exclusively on the 5 seeded local SQLite sample emails in read-only mode; no external IMAP/Gmail integration is included.
+- **Single-Process Background Execution**: Tasks run via FastAPI `BackgroundTasks` in-process; for horizontal scaling, move execution to a dedicated worker queue.
 
-### Azure OpenAI Instructions
+---
 
-If you are using Azure OpenAI instead of OpenAI, follow these steps:
+## License & Attribution
 
-1. **Set environment variables** in your `.env` file:
-   ```
-   AZURE_OPENAI_API_KEY=your_api_key
-   AZURE_OPENAI_ENDPOINT=your_endpoint
-   AZURE_OPENAI_API_VERSION=2024-03-01-preview
-   ```
-
-2. **Update `utils/models.py`**:
-   - Comment out the "Default Models" section (lines 20-28)
-   - Uncomment the "AZURE OpenAI Version" section (lines 31-57)
-   - Configure the `azure_deployment` name to match your deployment
-
-3. **Done!** All agents and notebooks will automatically use the Azure model
-
-### AWS Bedrock Instructions
-
-If you are using AWS Bedrock instead of OpenAI, follow these steps:
-
-1. **Set environment variables** in your `.env` file:
-   ```
-   AWS_ACCESS_KEY_ID=your_access_key
-   AWS_SECRET_ACCESS_KEY=your_secret_key
-   AWS_REGION_NAME=us-east-1
-   AWS_MODEL_ARN=your_model_arn
-   ```
-
-2. **Update `utils/models.py`**:
-   - Comment out the "Default Models" section (lines 20-28)
-   - Uncomment the "Bedrock Version" section (lines 60-78)
-   - Configure the model settings as needed
-
-3. **Done!** All agents and notebooks will automatically use the Bedrock model
-
-### Google Vertex AI Instructions
-
-If you are using Google Vertex AI instead of OpenAI, follow these steps:
-
-1. **Set up Google Cloud credentials**
-   - Create a service account in your Google Cloud project with Vertex AI permissions
-   - Download the service account JSON key file
-   - Save it as `vertexCred.json` in the project root directory
-
-2. **Configure environment variables** in your `.env` file:
-   ```
-   GOOGLE_APPLICATION_CREDENTIALS=./vertexCred.json
-   ```
-
-3. **Update `utils/models.py`**:
-   - Comment out the "Default Models" section (lines 20-28)
-   - Uncomment the "Google Vertex AI version" section (lines 81-100)
-   - The setup automatically handles credential paths using `Path(__file__)`
-
-4. **Done!** All agents and notebooks will automatically use the Vertex AI model
-
-**Note:** Make sure `vertexCred.json` is added to your `.gitignore` to avoid committing credentials.
-
-## Getting Started
-
-### Recommended Learning Path
-
-1. **Start with 101** - `notebooks/101/`
-   - Begin with `101_langchain_langgraph.ipynb` to learn LangChain + LangGraph fundamentals
-   - Continue with `102_middleware.ipynb` for middleware and human-in-the-loop patterns
-
-2. **Progress to 201** - `notebooks/201/`
-   - Explore `email_agent.ipynb` for a complete stateful agent example
-   - Build multi-agent systems with `multi_agent.ipynb`
-   - Learn Deep Agents with `deepagents.ipynb` -- progressively build a research agent with AGENTS.md, skills, backends, memory, and HITL
-
-3. **Run Agents in Studio**
-   - Use `langgraph dev` to launch all agents in LangGraph Studio
-   - Try the Deep Agent (`agents/deep_agent/`) -- ask it to research a topic and write a LinkedIn post
-
-### Resources
-
-- **[LangChain Documentation](https://docs.langchain.com/oss/python/langchain/overview)** - Complete LangChain reference
-- **[LangGraph Documentation](https://docs.langchain.com/oss/python/langgraph/overview)** - LangGraph guides and API reference
-- **[Deep Agents Documentation](https://docs.langchain.com/oss/python/deepagents/)** - Deep Agents harness reference
-- **[LangChain vs LangGraph vs Deep Agents](https://docs.langchain.com/oss/python/concepts/products)** - How the frameworks relate
-- **[LangChain Academy](https://academy.langchain.com/)** - Free courses with video tutorials
-- **[LangSmith](https://smith.langchain.com)** - Debugging and monitoring for LLM applications
+This project preserves the original MIT License (`LICENSE`, Copyright (c) 2024 LangChain) from [langchain-ai/langgraph-101](https://github.com/langchain-ai/langgraph-101). All newly developed OpsCrew AI modules reside in `opscrew/` and `tests/`.
